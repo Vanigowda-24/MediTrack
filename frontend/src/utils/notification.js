@@ -2,9 +2,16 @@ import axios from "axios";
 
 const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
 
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 export const enableNotifications = async () => {
   if (!("serviceWorker" in navigator)) {
     throw new Error("Service Worker not supported");
+  }
+
+  if (!publicKey) {
+    throw new Error("VAPID public key is missing");
   }
 
   const permission = await Notification.requestPermission();
@@ -17,19 +24,31 @@ export const enableNotifications = async () => {
 
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(publicKey)
+    applicationServerKey: urlBase64ToUint8Array(publicKey),
   });
 
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please login before enabling notifications");
+  }
+
   await axios.post(
-    "/api/notifications/subscribe",
-    subscription
+    `${API_URL}/notifications/subscribe`,
+    subscription,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    }
   );
 
   return true;
 };
 
 function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
 
   const base64 = (base64String + padding)
     .replace(/-/g, "+")
@@ -38,6 +57,6 @@ function urlBase64ToUint8Array(base64String) {
   const rawData = window.atob(base64);
 
   return Uint8Array.from(
-    [...rawData].map(char => char.charCodeAt(0))
+    [...rawData].map((char) => char.charCodeAt(0))
   );
 }
