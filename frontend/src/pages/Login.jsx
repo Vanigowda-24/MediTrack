@@ -10,7 +10,7 @@ function Login({ onLogin, onRegister }) {
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
 
-  const API = "http://localhost:5000/api/auth";
+  const API = `${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/auth`;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -19,7 +19,7 @@ function Login({ onLogin, onRegister }) {
       const response = await fetch(`${API}/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
@@ -32,6 +32,7 @@ function Login({ onLogin, onRegister }) {
         alert(data.message || "Login failed");
       }
     } catch (error) {
+      console.error("Login error:", error);
       alert("Please check that the backend is running.");
     }
   };
@@ -43,7 +44,7 @@ function Login({ onLogin, onRegister }) {
       const response = await fetch(`${API}/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email }),
       });
 
       const data = await response.json();
@@ -55,6 +56,7 @@ function Login({ onLogin, onRegister }) {
         alert(data.message || "Unable to send OTP");
       }
     } catch (error) {
+      console.error("Forgot password error:", error);
       alert("Unable to connect to server.");
     }
   };
@@ -66,7 +68,7 @@ function Login({ onLogin, onRegister }) {
       const response = await fetch(`${API}/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp, newPassword })
+        body: JSON.stringify({ email, otp, newPassword }),
       });
 
       const data = await response.json();
@@ -81,6 +83,7 @@ function Login({ onLogin, onRegister }) {
         alert(data.message || "Password reset failed");
       }
     } catch (error) {
+      console.error("Reset password error:", error);
       alert("Unable to connect to server.");
     }
   };
@@ -94,7 +97,7 @@ function Login({ onLogin, onRegister }) {
       alignItems: "center",
       padding: "30px 16px",
       background: "linear-gradient(135deg, #DCEEFF, #B8D9F2, #EFF7FF)",
-      fontFamily: "'Segoe UI', Arial, sans-serif"
+      fontFamily: "'Segoe UI', Arial, sans-serif",
     },
 
     card: {
@@ -104,7 +107,7 @@ function Login({ onLogin, onRegister }) {
       background: "#FFFFFF",
       border: "2px solid #CD8C48",
       boxShadow: "0 15px 40px rgba(36,68,95,0.15)",
-      textAlign: "center"
+      textAlign: "center",
     },
 
     input: {
@@ -118,7 +121,7 @@ function Login({ onLogin, onRegister }) {
       background: "#F8FBFF",
       color: "#24445F",
       fontSize: "15px",
-      outline: "none"
+      outline: "none",
     },
 
     loginButton: {
@@ -131,7 +134,7 @@ function Login({ onLogin, onRegister }) {
       fontSize: "16px",
       fontWeight: 800,
       marginTop: "12px",
-      cursor: "pointer"
+      cursor: "pointer",
     },
 
     registerButton: {
@@ -144,14 +147,13 @@ function Login({ onLogin, onRegister }) {
       fontSize: "15px",
       fontWeight: 800,
       marginTop: "14px",
-      cursor: "pointer"
-    }
+      cursor: "pointer",
+    },
   };
 
   return (
     <main style={styles.page}>
       <section style={styles.card}>
-
         <img
           src="/meditrack-logo.png"
           alt="MediTrack Logo"
@@ -159,16 +161,18 @@ function Login({ onLogin, onRegister }) {
             width: "100px",
             height: "90px",
             objectFit: "contain",
-            margin: "0 auto 12px"
+            margin: "0 auto 12px",
           }}
         />
 
-        <h1 style={{
-          margin: "10px 0",
-          color: "#24445F",
-          fontSize: "38px",
-          fontWeight: 900
-        }}>
+        <h1
+          style={{
+            margin: "10px 0",
+            color: "#24445F",
+            fontSize: "38px",
+            fontWeight: 900,
+          }}
+        >
           Medi<span style={{ color: "#CD8C48" }}>Track</span>
         </h1>
 
@@ -182,7 +186,6 @@ function Login({ onLogin, onRegister }) {
 
         {page === "login" && (
           <form onSubmit={handleLogin} style={{ textAlign: "left" }}>
-
             <label>Email</label>
 
             <input
@@ -216,7 +219,7 @@ function Login({ onLogin, onRegister }) {
                   border: "none",
                   background: "transparent",
                   cursor: "pointer",
-                  fontSize: "19px"
+                  fontSize: "19px",
                 }}
                 aria-label="Show or hide password"
               >
@@ -231,7 +234,7 @@ function Login({ onLogin, onRegister }) {
                   color: "#9A622D",
                   cursor: "pointer",
                   fontWeight: 700,
-                  fontSize: "14px"
+                  fontSize: "14px",
                 }}
               >
                 Forgot Password?
@@ -333,7 +336,7 @@ function Login({ onLogin, onRegister }) {
                   border: "none",
                   background: "transparent",
                   cursor: "pointer",
-                  fontSize: "19px"
+                  fontSize: "19px",
                 }}
               >
                 {showNewPassword ? "🙈" : "👁️"}
@@ -354,14 +357,15 @@ function Login({ onLogin, onRegister }) {
           </form>
         )}
 
-        <p style={{
-          marginTop: "25px",
-          color: "#9A622D",
-          fontSize: "12px"
-        }}>
+        <p
+          style={{
+            marginTop: "25px",
+            color: "#9A622D",
+            fontSize: "12px",
+          }}
+        >
           Stay Healthy, Stay Happy ♥
         </p>
-
       </section>
     </main>
   );
