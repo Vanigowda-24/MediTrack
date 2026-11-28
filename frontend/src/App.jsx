@@ -24,8 +24,8 @@ const weekdays = [
   "Monday", "Tuesday", "Wednesday",
   "Thursday", "Friday", "Saturday", "Sunday"
 ];
-
-const API_URL = "http://localhost:5000/api";
+ const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - base64String.length % 4) % 4);
