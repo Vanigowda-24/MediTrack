@@ -1,15 +1,15 @@
 const express = require("express");
+const router = express.Router();
 const Feedback = require("../models/Feedback");
 
-const router = express.Router();
-
+// Submit Feedback
 router.post("/", async (req, res) => {
   try {
-    const { name, email, feedback } = req.body;
+    const { name, npemail, feedback } = req.body;
 
     const newFeedback = new Feedback({
       name,
-      email,
+      npemail,
       feedback
     });
 
@@ -18,9 +18,13 @@ router.post("/", async (req, res) => {
     res.status(201).json({
       message: "Feedback submitted successfully!"
     });
+
   } catch (error) {
+    console.error("Feedback Error:", error);
+
     res.status(500).json({
-      message: error.message
+      message: "Failed to submit feedback",
+      error: error.message
     });
   }
 });

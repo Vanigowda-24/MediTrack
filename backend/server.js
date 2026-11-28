@@ -1,20 +1,25 @@
-
+// Load environment variables first
 require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const webpush = require("web-push");
-webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT,
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY
-)
-const notificationRoutes = require('./routes/notificationroutes');
+
+// Import Routes
+const notificationRoutes = require("./routes/notificationroutes");
 const medicineRoutes = require("./routes/medicineRoutes");
 const authRoutes = require("./routes/authRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 
+// Configure Web Push
+webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT,
+    process.env.VAPID_PUBLIC_KEY,
+    process.env.VAPID_PRIVATE_KEY
+);
+
+// Initialize Express
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -22,25 +27,32 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Routes
+// Request Logger
+app.use((req, res, next) => {
+    console.log("INCOMING REQUEST:", req.method, req.url);
+    next();
+});
+
+// API Routes
 app.use("/api/medicines", medicineRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/notifications", notificationRoutes);
 
-// Test route
+// Test Route
 app.get("/", (req, res) => {
+    console.log("TEST REQUEST RECEIVED");
     res.send("Medicine Tracker Backend is Running!");
 });
 
-// Database connection and server startup
+// Database Connection and Server Startup
 async function startServer() {
     try {
         await mongoose.connect(process.env.MONGO_URI);
 
         console.log("MongoDB Connected Successfully");
 
-        // Start reminder scheduler after DB connection
+        // Start Medicine Reminder Scheduler
         require("./jobs/reminderScheduler");
 
         app.listen(PORT, () => {
