@@ -1,6 +1,3 @@
-
-import { QRCodeCanvas } from "qrcode.react";
-
 function MedicineDetails({ medicine, onBack }) {
   if (!medicine) {
     return <p>Medicine not found.</p>;
@@ -41,17 +38,6 @@ function MedicineDetails({ medicine, onBack }) {
     ["Manufacturing Date", formatDate(medicine.manufacturingDate)],
     ["Expiry Date", formatDate(medicine.expiryDate)]
   ];
-
-  const qrData = JSON.stringify({
-    name: medicine.name,
-    category: medicine.category,
-    description: medicine.description,
-    dosage: medicine.dosage,
-    foodInstruction: medicine.foodInstruction,
-    quantity: medicine.quantity,
-    manufacturingDate: medicine.manufacturingDate,
-    expiryDate: medicine.expiryDate
-  });
 
   return (
     <div style={{
@@ -163,29 +149,6 @@ function MedicineDetails({ medicine, onBack }) {
                 </strong>
               </div>
             ))}
-          </div>
-
-          <div style={{
-            marginTop: "30px",
-            padding: "25px",
-            background: "#faf7ff",
-            border: "1px solid #eadff7",
-            borderRadius: "15px",
-            textAlign: "center"
-          }}>
-            <h3 style={{ color: "#51317f" }}>
-              📱 Medicine QR Code
-            </h3>
-
-            <QRCodeCanvas
-              value={qrData}
-              size={180}
-              level="H"
-            />
-
-            <p style={{ color: "#777", fontSize: "13px" }}>
-              Scan this QR code to view medicine information.
-            </p>
           </div>
 
         </div>

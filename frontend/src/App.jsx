@@ -25,13 +25,17 @@ const weekdays = [
   "Thursday", "Friday", "Saturday", "Sunday"
 ];
 
+const API_URL = "http://localhost:5000/api";
+
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - base64String.length % 4) % 4);
+
   const base64 = (base64String + padding)
     .replace(/-/g, "+")
     .replace(/_/g, "/");
 
   const rawData = window.atob(base64);
+
   return Uint8Array.from(
     [...rawData].map(char => char.charCodeAt(0))
   );
@@ -51,6 +55,18 @@ function App() {
   const [showFeedback, setShowFeedback] = useState(false);
   const [selectedMedicine, setSelectedMedicine] = useState(null);
 
+  const [medicine, setMedicine] = useState({ ...initialMedicine });
+  const [medicines, setMedicines] = useState([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [editingId, setEditingId] = useState(null);
+
+  // Get authentication token
+  const getAuthHeaders = () => ({
+    Authorization: `Bearer ${localStorage.getItem("token")}`
+  });
+
+  // Enable push notifications
   const enableNotifications = async () => {
     try {
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -65,9 +81,7 @@ function App() {
         return;
       }
 
-      const registration = await navigator.serviceWorker.register(
-        "/sw.js"
-      );
+      const registration = await navigator.serviceWorker.register("/sw.js");
 
       const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
 
@@ -76,7 +90,8 @@ function App() {
         return;
       }
 
-      let subscription = await registration.pushManager.getSubscription();
+      let subscription =
+        await registration.pushManager.getSubscription();
 
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
@@ -86,12 +101,12 @@ function App() {
       }
 
       const response = await fetch(
-        "http://localhost:5000/api/notifications/subscribe",
+        `${API_URL}/notifications/subscribe`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`
+            ...getAuthHeaders()
           },
           body: JSON.stringify(subscription)
         }
@@ -111,12 +126,6 @@ function App() {
     }
   };
 
-  const [medicine, setMedicine] = useState({ ...initialMedicine });
-  const [medicines, setMedicines] = useState([]);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [editingId, setEditingId] = useState(null);
-
   // Check expiry status
   const getExpiryStatus = (expiryDate) => {
     const today = new Date();
@@ -125,10 +134,12 @@ function App() {
     const expiry = new Date(expiryDate);
     expiry.setHours(0, 0, 0, 0);
 
-    const daysLeft = (expiry - today) / (1000 * 60 * 60 * 24);
+    const daysLeft =
+      (expiry - today) / (1000 * 60 * 60 * 24);
 
     if (daysLeft < 0) return "Expired";
     if (daysLeft <= 30) return "Expiring Soon";
+
     return "Safe";
   };
 
@@ -149,7 +160,11 @@ function App() {
 
   const lowStockMedicines = medicines.filter(item => {
     const threshold = Number(item.lowStockThreshold ?? 3);
-    return item.lowStockAlertEnabled !== false && Number(item.quantity) <= threshold;
+
+    return (
+      item.lowStockAlertEnabled !== false &&
+      Number(item.quantity) <= threshold
+    );
   }).length;
 
   const tabletMedicines = medicines.filter(
@@ -160,13 +175,16 @@ function App() {
     item => item.category?.toLowerCase() === "capsule"
   ).length;
 
-  // Fetch medicines
+  // Fetch medicines belonging to logged-in user
   const fetchMedicines = async () => {
     if (!user) return;
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/medicines"
+        `${API_URL}/medicines`,
+        {
+          headers: getAuthHeaders()
+        }
       );
 
       const data = await response.json();
@@ -176,13 +194,16 @@ function App() {
       }
 
       setMedicines(Array.isArray(data) ? data : []);
+
     } catch (error) {
       console.log("Error fetching medicines:", error);
     }
   };
 
   useEffect(() => {
-    if (user) fetchMedicines();
+    if (user) {
+      fetchMedicines();
+    }
   }, [user]);
 
   // Handle normal form inputs
@@ -270,17 +291,19 @@ function App() {
 
     try {
       const url = editingId
-        ? `http://localhost:5000/api/medicines/${editingId}`
-        : "http://localhost:5000/api/medicines";
+        ? `${API_URL}/medicines/${editingId}`
+        : `${API_URL}/medicines`;
 
       const response = await fetch(url, {
         method: editingId ? "PUT" : "POST",
+
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          ...getAuthHeaders()
         },
+
         body: JSON.stringify({
           ...medicine,
-          userId: user.id,
           quantity: Number(medicine.quantity),
           lowStockThreshold: Number(medicine.lowStockThreshold)
         })
@@ -297,9 +320,11 @@ function App() {
 
         clearForm();
         await fetchMedicines();
+
       } else {
         alert(data.message || "Unable to save medicine.");
       }
+
     } catch (error) {
       console.log("Error saving medicine:", error);
       alert("Error connecting to backend.");
@@ -314,8 +339,11 @@ function App() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/medicines/${id}`,
-        { method: "DELETE" }
+        `${API_URL}/medicines/${id}`,
+        {
+          method: "DELETE",
+          headers: getAuthHeaders()
+        }
       );
 
       const data = await response.json();
@@ -326,9 +354,11 @@ function App() {
         setMedicines(prev =>
           prev.filter(item => item._id !== id)
         );
+
       } else {
         alert(data.message || "Delete failed.");
       }
+
     } catch (error) {
       console.log("Error deleting medicine:", error);
       alert("Something went wrong while deleting.");
@@ -347,25 +377,34 @@ function App() {
       foodInstruction: item.foodInstruction || "",
       quantity: item.quantity ?? "",
       lowStockThreshold: item.lowStockThreshold ?? 3,
+
       manufacturingDate: item.manufacturingDate
         ? item.manufacturingDate.substring(0, 10)
         : "",
+
       expiryDate: item.expiryDate
         ? item.expiryDate.substring(0, 10)
         : "",
+
       reminderEnabled: item.reminderEnabled || false,
       reminderTimes: item.reminderTimes || [],
       reminderDays: item.reminderDays || []
     });
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   };
 
   // Logout
   const logout = () => {
     setUser(null);
     localStorage.removeItem("user");
+    localStorage.removeItem("token");
     setMedicines([]);
+    setSelectedMedicine(null);
+    setShowFeedback(false);
     clearForm();
   };
 
@@ -373,7 +412,9 @@ function App() {
   if (!user) {
     if (showRegister) {
       return (
-        <Register onRegister={() => setShowRegister(false)} />
+        <Register
+          onRegister={() => setShowRegister(false)}
+        />
       );
     }
 
@@ -381,7 +422,10 @@ function App() {
       <Login
         onLogin={(loggedInUser) => {
           setUser(loggedInUser);
-          localStorage.setItem("user", JSON.stringify(loggedInUser));
+          localStorage.setItem(
+            "user",
+            JSON.stringify(loggedInUser)
+          );
         }}
         onRegister={() => setShowRegister(true)}
       />
@@ -400,13 +444,20 @@ function App() {
 
   // Feedback
   if (showFeedback) {
-    return <Feedback onBack={() => setShowFeedback(false)} />;
+    return (
+      <Feedback
+        onBack={() => setShowFeedback(false)}
+      />
+    );
   }
 
   return (
     <div className="app-container">
 
-      <button onClick={logout}>Logout</button>
+      <button onClick={logout}>
+        Logout
+      </button>
+
       <button onClick={enableNotifications}>
         Enable Push Notifications 🔔
       </button>
@@ -417,9 +468,14 @@ function App() {
 
       <header className="app-header">
         <h1>Medicine Information & Expiry Tracker</h1>
+
         <p>Welcome, {user?.name}! 👋</p>
+
         <p>Logged in as: {user?.email}</p>
-        <p>Manage your medicines and track their expiry dates</p>
+
+        <p>
+          Manage your medicines and track their expiry dates
+        </p>
       </header>
 
       {/* Add Medicine Form */}
@@ -496,6 +552,7 @@ function App() {
         <br /><br />
 
         <label>Low Stock Alert Limit:</label>
+
         <input
           type="number"
           name="lowStockThreshold"
@@ -509,6 +566,7 @@ function App() {
         <br /><br />
 
         <label>Manufacturing Date:</label>
+
         <input
           type="date"
           name="manufacturingDate"
@@ -519,6 +577,7 @@ function App() {
         <br /><br />
 
         <label>Expiry Date:</label>
+
         <input
           type="date"
           name="expiryDate"
@@ -531,6 +590,7 @@ function App() {
 
         {/* Medicine Reminder Settings */}
         <hr />
+
         <h3>Medicine Reminder Settings</h3>
 
         <label>
@@ -544,6 +604,7 @@ function App() {
               }))
             }
           />
+
           Enable Medicine Reminder
         </label>
 
@@ -553,6 +614,7 @@ function App() {
 
         {medicine.reminderTimes.map((time, index) => (
           <div key={index}>
+
             <input
               type="time"
               step="60"
@@ -575,6 +637,7 @@ function App() {
             >
               Remove
             </button>
+
           </div>
         ))}
 
@@ -593,13 +656,17 @@ function App() {
         <label>Reminder Days:</label>
 
         {weekdays.map(day => (
-          <label key={day} style={{ display: "block" }}>
+          <label
+            key={day}
+            style={{ display: "block" }}
+          >
             <input
               type="checkbox"
               disabled={!medicine.reminderEnabled}
               checked={medicine.reminderDays.includes(day)}
               onChange={() => toggleReminderDay(day)}
             />
+
             {day}
           </label>
         ))}
@@ -626,6 +693,7 @@ function App() {
       <h2>Dashboard</h2>
 
       <div className="dashboard">
+
         <div className="card">
           <h3>Total Medicines</h3>
           <p>{totalMedicines}</p>
@@ -660,6 +728,7 @@ function App() {
           <h3>Capsules</h3>
           <p>{capsuleMedicines}</p>
         </div>
+
       </div>
 
       <hr />
@@ -697,26 +766,35 @@ function App() {
             : getExpiryStatus(item.expiryDate) === statusFilter
         )
         .map(item => (
-          <div className="medicine-card" key={item._id}>
+          <div
+            className="medicine-card"
+            key={item._id}
+          >
 
             <h3>{item.name}</h3>
+
             <p>Category: {item.category}</p>
             <p>Description: {item.description}</p>
             <p>Dosage: {item.dosage}</p>
             <p>Food Instruction: {item.foodInstruction}</p>
             <p>Quantity: {item.quantity}</p>
-            <p>Low Stock Alert Limit: {item.lowStockThreshold ?? 3}</p>
+
+            <p>
+              Low Stock Alert Limit: {item.lowStockThreshold ?? 3}
+            </p>
 
             <p>
               Stock Status:{" "}
-              <span style={{
-                color:
-                  item.lowStockAlertEnabled !== false &&
-                  Number(item.quantity) <= Number(item.lowStockThreshold ?? 3)
-                    ? "orange"
-                    : "green",
-                fontWeight: "bold"
-              }}>
+              <span
+                style={{
+                  color:
+                    item.lowStockAlertEnabled !== false &&
+                    Number(item.quantity) <= Number(item.lowStockThreshold ?? 3)
+                      ? "orange"
+                      : "green",
+                  fontWeight: "bold"
+                }}
+              >
                 {item.lowStockAlertEnabled !== false &&
                 Number(item.quantity) <= Number(item.lowStockThreshold ?? 3)
                   ? "Low Stock"
@@ -738,15 +816,17 @@ function App() {
 
             <p>
               Status:{" "}
-              <span style={{
-                color:
-                  getExpiryStatus(item.expiryDate) === "Expired"
-                    ? "red"
-                    : getExpiryStatus(item.expiryDate) === "Expiring Soon"
-                    ? "orange"
-                    : "green",
-                fontWeight: "bold"
-              }}>
+              <span
+                style={{
+                  color:
+                    getExpiryStatus(item.expiryDate) === "Expired"
+                      ? "red"
+                      : getExpiryStatus(item.expiryDate) === "Expiring Soon"
+                      ? "orange"
+                      : "green",
+                  fontWeight: "bold"
+                }}
+              >
                 {getExpiryStatus(item.expiryDate)}
               </span>
             </p>
@@ -780,6 +860,7 @@ function App() {
             </button>
 
             <hr />
+
           </div>
         ))}
 

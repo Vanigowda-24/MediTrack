@@ -1,10 +1,9 @@
-
-/* MediTrack - Global Theme */
+/* MediTrack - Turquoise & Sky Blue Theme */
 
 :root {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #292044;
-  background: #fbf7ff;
+  color: #243746;
+  background: #E6F6FF;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -28,9 +27,9 @@ body {
   min-height: 100vh;
   background: linear-gradient(
     135deg,
-    #fbf7ff,
-    #fffdf9,
-    #f1eafd
+    #E6F6FF,
+    #FFFFFF,
+    #D5F5F2
   );
 }
 

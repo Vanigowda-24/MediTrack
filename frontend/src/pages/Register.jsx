@@ -46,30 +46,31 @@ function Register({ onRegister }) {
     justifyContent: "center",
     alignItems: "center",
     padding: "28px 16px",
-    background: "linear-gradient(135deg, #fbf7ff, #fffdf9, #f1eafd)"
+    background: "linear-gradient(135deg, #DCEEFF, #B8D9F2, #EFF7FF)",
+    fontFamily: "'Segoe UI', Arial, sans-serif"
   };
 
   const cardStyle = {
     width: "min(100%, 430px)",
     padding: "clamp(26px, 6vw, 42px)",
     borderRadius: "26px",
-    background: "#fffdf9",
-    border: "1px solid #e8def3",
-    boxShadow: "0 18px 48px rgba(51, 35, 82, 0.14)",
+    background: "#FFFFFF",
+    border: "2px solid #CD8C48",
+    boxShadow: "0 18px 48px rgba(36, 68, 95, 0.14)",
     textAlign: "center"
   };
 
   const inputStyle = {
     width: "100%",
+    boxSizing: "border-box",
     display: "block",
     padding: "14px 15px",
     margin: "8px 0 18px",
-    border: "1px solid #ded3ec",
+    border: "1px solid #CD8C48",
     borderRadius: "12px",
-    background: "#fff",
-    color: "#292044",
-    fontSize: "15px",
-    WebkitTextFillColor: "#292044"
+    background: "#F8FBFF",
+    color: "#24445F",
+    fontSize: "15px"
   };
 
   const buttonStyle = {
@@ -78,10 +79,10 @@ function Register({ onRegister }) {
     marginTop: "12px",
     border: "none",
     borderRadius: "12px",
-    background: "linear-gradient(120deg, #59418a, #8061bd)",
-    color: "#fff",
+    background: "linear-gradient(120deg, #CD8C48, #E8BD87)",
+    color: "#FFFFFF",
     fontSize: "15px",
-    fontWeight: 700,
+    fontWeight: 800,
     cursor: "pointer"
   };
 
@@ -89,35 +90,36 @@ function Register({ onRegister }) {
     <main style={pageStyle}>
       <section style={cardStyle}>
         <img
-  src="/meditrack-logo.png"
-  alt="MediTrack Logo"
-  style={{
-    width: "100px",
-    height: "90px",
-    objectFit: "contain",
-    display: "block",
-    margin: "0 auto 12px"
-  }}
-/>
+          src="/meditrack-logo.png"
+          alt="MediTrack Logo"
+          style={{
+            width: "100px",
+            height: "90px",
+            objectFit: "contain",
+            display: "block",
+            margin: "0 auto 12px"
+          }}
+        />
 
         <h1 style={{
           margin: 0,
-          color: "#34264f",
+          color: "#24445F",
           fontSize: "36px",
-          lineHeight: 1.2
+          lineHeight: 1.2,
+          fontWeight: 900
         }}>
-          Medi<span style={{ color: "#8061bd" }}>Track</span>
+          Medi<span style={{ color: "#CD8C48" }}>Track</span>
         </h1>
 
         <p style={{
-          color: "#51476a",
-          fontWeight: 600
+          color: "#9A622D",
+          fontWeight: 700
         }}>
           Track · Remind · Stay Healthy
         </p>
 
         <p style={{
-          color: "#81768f",
+          color: "#52738D",
           marginBottom: "26px"
         }}>
           Create your personal medicine account
@@ -135,7 +137,10 @@ function Register({ onRegister }) {
             textAlign: "left"
           }}
         >
-          <label>Name</label>
+          <label style={{ color: "#24445F", fontWeight: 700 }}>
+            Name
+          </label>
+
           <input
             type="text"
             placeholder="Enter your name"
@@ -146,7 +151,10 @@ function Register({ onRegister }) {
             style={inputStyle}
           />
 
-          <label>Email</label>
+          <label style={{ color: "#24445F", fontWeight: 700 }}>
+            Email
+          </label>
+
           <input
             type="email"
             placeholder="Enter your email"
@@ -157,7 +165,10 @@ function Register({ onRegister }) {
             style={inputStyle}
           />
 
-          <label>Password</label>
+          <label style={{ color: "#24445F", fontWeight: 700 }}>
+            Password
+          </label>
+
           <input
             type="password"
             placeholder="Create a password"
@@ -175,7 +186,7 @@ function Register({ onRegister }) {
 
         <p style={{
           marginTop: "24px",
-          color: "#9288a0",
+          color: "#9A622D",
           fontSize: "12px"
         }}>
           Stay Healthy, Stay Happy ♥
