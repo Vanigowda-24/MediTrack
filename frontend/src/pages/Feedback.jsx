@@ -18,10 +18,10 @@ function Feedback({ onBack }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name,
-          email,
-          feedback,
-        }),
+  name,
+  npemail: email,
+  feedback,
+}),
       });
 
       const data = await response.json();
