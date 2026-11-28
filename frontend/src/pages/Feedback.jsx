@@ -20,7 +20,7 @@ function Feedback({ onBack }) {
         body: JSON.stringify({
           name,
           email,
-          message: feedback,
+          feedback,
         }),
       });
 
