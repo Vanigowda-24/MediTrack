@@ -1,5 +1,18 @@
 self.addEventListener("push", (event) => {
-  const data = event.data.json();
+  let data = {
+    title: "MediTrack 💊",
+    body: "You have a new notification."
+  };
+
+  if (event.data) {
+    const message = event.data.text();
+
+    try {
+      data = { ...data, ...JSON.parse(message) };
+    } catch {
+      data.body = message;
+    }
+  }
 
   const options = {
     body: data.body,
@@ -12,10 +25,7 @@ self.addEventListener("push", (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(
-      data.title,
-      options
-    )
+    self.registration.showNotification(data.title, options)
   );
 });
 
