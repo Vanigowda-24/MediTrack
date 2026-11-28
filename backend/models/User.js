@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -23,6 +22,16 @@ const userSchema = new mongoose.Schema(
     pushSubscriptions: {
       type: [mongoose.Schema.Types.Mixed],
       default: []
+    },
+
+    resetOtp: {
+      type: String,
+      default: null
+    },
+
+    resetOtpExpiry: {
+      type: Date,
+      default: null
     }
   },
   {
