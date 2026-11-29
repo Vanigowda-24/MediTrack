@@ -81,7 +81,9 @@ function App() {
         return;
       }
 
-      const registration = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.register("/sw.js");
+
+const registration = await navigator.serviceWorker.ready;
 
       const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
 
