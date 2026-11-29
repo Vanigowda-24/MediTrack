@@ -30,7 +30,11 @@ async function sendToUser(user, notification) {
             console.log("Push notification sent successfully");
 
         } catch (error) {
-            console.log("Push notification error:", error.message);
+            console.log("Push notification error:", {
+                message: error.message,
+                statusCode: error.statusCode,
+                body: error.body
+            });
 
             if (error.statusCode === 404 || error.statusCode === 410) {
                 user.pushSubscriptions = user.pushSubscriptions.filter(
