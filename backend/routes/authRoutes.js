@@ -2,20 +2,13 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 const User = require("../models/User");
 
 const router = express.Router();
 
 // Email configuration
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
-
+const resend = new Resend(process.env.RESEND_API_KEY);
 // Register
 router.post("/register", async (req, res) => {
   try {
@@ -142,12 +135,16 @@ router.post("/forgot-password", async (req, res) => {
     await user.save();
 
     try {
-      await transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: user.email,
-        subject: "MediTrack Password Reset OTP",
-        text: `Your MediTrack password reset OTP is ${otp}. It expires in 5 minutes. Do not share this OTP with anyone.`
-      });
+const { data, error } = await resend.emails.send({
+  from: "MediTrack <onboarding@resend.dev>",
+  to: [user.email],
+  subject: "MediTrack Password Reset OTP",
+  text: `Your MediTrack password reset OTP is ${otp}. It expires in 5 minutes. Do not share this OTP with anyone.`
+});
+
+if (error) {
+  throw new Error(error.message);
+}
     } catch (emailError) {
       user.resetOtp = null;
       user.resetOtpExpiry = null;
