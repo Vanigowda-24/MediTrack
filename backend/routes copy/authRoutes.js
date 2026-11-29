@@ -1,3 +1,4 @@
+const jwt = require("jsonwebtoken");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
@@ -57,14 +58,21 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    res.json({
-      message: "Login successful",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email
-      }
-    });
+    const token = jwt.sign(
+  { id: user._id },
+  process.env.JWT_SECRET || "medicine_tracker_secret",
+  { expiresIn: "7d" }
+);
+
+res.json({
+  message: "Login successful",
+  token,
+  user: {
+    id: user._id,
+    name: user.name,
+    email: user.email
+  }
+});
   } catch (error) {
     res.status(500).json({
       message: error.message

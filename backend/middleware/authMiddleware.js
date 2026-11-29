@@ -18,6 +18,7 @@ const authMiddleware = (req, res, next) => {
         );
 
         req.user = decoded;
+        console.log("LOGGED IN USER ID:", decoded.id);
 
         next();
 
