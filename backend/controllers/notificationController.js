@@ -1,3 +1,4 @@
+
 const webpush = require("web-push");
 const User = require("../models/User");
 
@@ -11,11 +12,19 @@ exports.subscribe = async (req, res) => {
   try {
     const subscription = req.body;
 
+    if (!subscription || !subscription.endpoint ||
+        !subscription.keys || !subscription.keys.p256dh ||
+        !subscription.keys.auth) {
+      return res.status(400).json({
+        message: "Invalid push subscription"
+      });
+    }
+
     await User.findByIdAndUpdate(
       req.user.id,
       {
-        $addToSet: {
-          pushSubscriptions: subscription
+        $set: {
+          pushSubscriptions: [subscription]
         }
       }
     );
@@ -25,7 +34,7 @@ exports.subscribe = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Subscription Error:", error.message);
 
     res.status(500).json({
       message: error.message
