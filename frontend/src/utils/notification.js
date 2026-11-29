@@ -10,8 +10,18 @@ export const enableNotifications = async () => {
     throw new Error("Service Worker not supported");
   }
 
+  if (!("PushManager" in window)) {
+    throw new Error("Push notifications not supported");
+  }
+
   if (!publicKey) {
     throw new Error("VAPID public key is missing");
+  }
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error("Please login before enabling notifications");
   }
 
   const permission = await Notification.requestPermission();
@@ -20,17 +30,24 @@ export const enableNotifications = async () => {
     throw new Error("Notification permission denied");
   }
 
-  const registration = await navigator.serviceWorker.register("/sw.js");
+  // Register Service Worker
+  await navigator.serviceWorker.register("/sw.js");
 
-  const subscription = await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(publicKey),
-  });
+  // Wait until Service Worker becomes active
+  const registration = await navigator.serviceWorker.ready;
 
-  const token = localStorage.getItem("token");
+  if (!registration.active) {
+    throw new Error("Service Worker is not active");
+  }
 
-  if (!token) {
-    throw new Error("Please login before enabling notifications");
+  // Subscribe to push notifications
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    });
   }
 
   await axios.post(
