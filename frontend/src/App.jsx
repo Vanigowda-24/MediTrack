@@ -25,7 +25,8 @@ const weekdays = [
   "Monday", "Tuesday", "Wednesday",
   "Thursday", "Friday", "Saturday", "Sunday"
 ];
- const API_URL =
+
+const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function urlBase64ToUint8Array(base64String) {
@@ -84,7 +85,7 @@ function App() {
 
       await navigator.serviceWorker.register("/sw.js");
 
-const registration = await navigator.serviceWorker.ready;
+      const registration = await navigator.serviceWorker.ready;
 
       const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
 
@@ -191,9 +192,6 @@ const registration = await navigator.serviceWorker.ready;
       );
 
       const data = await response.json();
-      if (window.location.pathname === "/privacy-policy") {
-  return <Privacy />;
-}
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to fetch medicines");
@@ -211,6 +209,11 @@ const registration = await navigator.serviceWorker.ready;
       fetchMedicines();
     }
   }, [user]);
+
+  // Privacy Policy page
+  if (window.location.pathname === "/privacy-policy") {
+    return <Privacy />;
+  }
 
   // Handle normal form inputs
   const handleChange = (e) => {
@@ -875,3 +878,9 @@ const registration = await navigator.serviceWorker.ready;
 }
 
 export default App;
+  
+         
+         
+
+       
+          
