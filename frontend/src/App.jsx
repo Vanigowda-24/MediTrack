@@ -1,5 +1,4 @@
 import Privacy from "./pages/Privacy";
-import Feedback from "./pages/Feedback";
 import { useEffect, useState } from "react";
 import "./App.css";
 import Login from "./pages/Login";
