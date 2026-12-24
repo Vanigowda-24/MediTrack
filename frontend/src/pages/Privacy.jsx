@@ -5,7 +5,8 @@ function Privacy() {
       margin: "40px auto",
       padding: "25px",
       fontFamily: "Arial, sans-serif",
-      lineHeight: "1.6"
+      lineHeight: "1.8",
+      color: "#222"
     }}>
       <h1>MediTrack Privacy Policy</h1>
 
@@ -13,8 +14,8 @@ function Privacy() {
 
       <h2>Information We Collect</h2>
       <p>
-        MediTrack collects account information such as name and email address,
-        along with medicine information entered by users.
+        MediTrack collects account information such as name and email
+        address, along with medicine information entered by users.
       </p>
 
       <h2>How We Use Information</h2>
