@@ -1,3 +1,5 @@
+import Privacy from "./pages/Privacy";
+import Feedback from "./pages/Feedback";
 import { useEffect, useState } from "react";
 import "./App.css";
 import Login from "./pages/Login";
@@ -190,6 +192,9 @@ const registration = await navigator.serviceWorker.ready;
       );
 
       const data = await response.json();
+      if (window.location.pathname === "/privacy-policy") {
+  return <Privacy />;
+}
 
       if (!response.ok) {
         throw new Error(data.message || "Failed to fetch medicines");
