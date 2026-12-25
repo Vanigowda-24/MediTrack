@@ -1,25 +1,12 @@
+
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
+const axios = require("axios");
 const User = require("../models/User");
 
 const router = express.Router();
-
-// Email configuration
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
-  connectionTimeout: 20000,
-  greetingTimeout: 20000,
-  socketTimeout: 20000,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
 
 // Register
 router.post("/register", async (req, res) => {
@@ -134,6 +121,12 @@ router.post("/forgot-password", async (req, res) => {
       });
     }
 
+    if (!process.env.BREVO_API_KEY || !process.env.EMAIL_USER) {
+      return res.status(500).json({
+        message: "Email service is not configured."
+      });
+    }
+
     const otp = crypto.randomInt(100000, 1000000).toString();
 
     const hashedOtp = crypto
@@ -147,26 +140,48 @@ router.post("/forgot-password", async (req, res) => {
     await user.save();
 
     try {
-      await transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: user.email,
-        subject: "MediTrack Password Reset OTP",
-        text: `Your MediTrack password reset OTP is ${otp}. It expires in 5 minutes. Do not share this OTP with anyone.`
-      });
+      await axios.post(
+        "https://api.brevo.com/v3/smtp/email",
+        {
+          sender: {
+            name: "MediTrack",
+            email: process.env.EMAIL_USER
+          },
+          to: [
+            {
+              email: user.email
+            }
+          ],
+          subject: "MediTrack Password Reset OTP",
+          textContent: `Your MediTrack password reset OTP is ${otp}. It expires in 5 minutes. Do not share this OTP with anyone.`
+        },
+        {
+          headers: {
+            "api-key": process.env.BREVO_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          timeout: 15000
+        }
+      );
+
     } catch (emailError) {
       user.resetOtp = null;
       user.resetOtpExpiry = null;
       await user.save();
 
-      console.log("Email sending error:", emailError.message);
+      console.log(
+        "Brevo email error:",
+        emailError.response?.data || emailError.message
+      );
 
       return res.status(500).json({
         message: "Unable to send OTP. Please try again later."
       });
     }
 
-    res.json({
-      message: "If your account exists, an OTP will be sent."
+    return res.status(200).json({
+      message: "OTP sent successfully"
     });
 
   } catch (error) {
