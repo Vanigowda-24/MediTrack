@@ -2,64 +2,17 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const { google } = require("googleapis");
+const nodemailer = require("nodemailer");
 const User = require("../models/User");
 
 const router = express.Router();
 
-// Google OAuth configuration
-const oauth2Client = new google.auth.OAuth2(
-  process.env.GOOGLE_CLIENT_ID,
-  process.env.GOOGLE_CLIENT_SECRET,
-  process.env.GOOGLE_REDIRECT_URI
-);
-
-let oauthState = null;
-
-// Google OAuth authorization
-router.get("/google", (req, res) => {
-  oauthState = crypto.randomBytes(32).toString("hex");
-
-  const authUrl = oauth2Client.generateAuthUrl({
-    access_type: "offline",
-    prompt: "consent",
-    state: oauthState,
-    scope: ["https://www.googleapis.com/auth/gmail.send"]
-  });
-
-  res.redirect(authUrl);
-});
-
-// Google OAuth callback
-router.get("/google/callback", async (req, res) => {
-  try {
-    const { code, state } = req.query;
-
-    if (!code || !state || state !== oauthState) {
-      return res.status(400).send("Invalid authorization request.");
-    }
-
-    oauthState = null;
-
-    const { tokens } = await oauth2Client.getToken(code);
-
-    if (!tokens.refresh_token) {
-      return res.status(400).send(
-        "Refresh token not received. Please authorize again."
-      );
-    }
-
-    // Temporary: copy this token into Render's
-    // GOOGLE_REFRESH_TOKEN environment variable.
-    // Never share it or commit it to GitHub.
-    res.type("text/plain").send(
-      "Copy the refresh token below into Render as GOOGLE_REFRESH_TOKEN:\n\n" +
-      tokens.refresh_token
-    );
-
-  } catch (error) {
-    console.error("Google OAuth error:", error.message);
-    res.status(500).send("Google authorization failed.");
+// Email configuration
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
   }
 });
 
@@ -189,41 +142,12 @@ router.post("/forgot-password", async (req, res) => {
     await user.save();
 
     try {
-      if (!process.env.GOOGLE_REFRESH_TOKEN) {
-        throw new Error("Google refresh token is missing.");
-      }
-
-      oauth2Client.setCredentials({
-        refresh_token: process.env.GOOGLE_REFRESH_TOKEN
+      await transporter.sendMail({
+        from: process.env.EMAIL_USER,
+        to: user.email,
+        subject: "MediTrack Password Reset OTP",
+        text: `Your MediTrack password reset OTP is ${otp}. It expires in 5 minutes. Do not share this OTP with anyone.`
       });
-
-      const gmail = google.gmail({
-        version: "v1",
-        auth: oauth2Client
-      });
-
-      const message = [
-        "From: MediTrack <vanigowda281@gmail.com>",
-        `To: ${user.email}`,
-        "Subject: MediTrack Password Reset OTP",
-        "Content-Type: text/plain; charset=utf-8",
-        "",
-        `Your MediTrack password reset OTP is ${otp}.`,
-        "It expires in 5 minutes.",
-        "Do not share this OTP with anyone."
-      ].join("\r\n");
-
-      const encodedMessage = Buffer
-        .from(message)
-        .toString("base64url");
-
-      await gmail.users.messages.send({
-        userId: "me",
-        requestBody: {
-          raw: encodedMessage
-        }
-      });
-
     } catch (emailError) {
       user.resetOtp = null;
       user.resetOtpExpiry = null;
